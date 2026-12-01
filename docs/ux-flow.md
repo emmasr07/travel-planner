@@ -6,6 +6,10 @@ Rule that shapes every screen: **the AI never writes a price.** Every price come
 ## 1. Flow
 
 Home → Questionnaire → Experience list → (select / remove / swap / add) → Brochure → Share
+          ↑__________________________↺_______________________________|
+Planning is a loop, not a one-shot form (professor's feedback, 1 Dec): the user can go back to any step, change it and
+move forward again, as many times as they like. Two things make this visible (section 6): a **trip timeline** under the
+header of every trip page, and a **Trip assistant** chat on the experience list.
 
 | Screen | User goal | Moves on when |
 |---|---|---|
@@ -61,6 +65,23 @@ First load: about 8–12 suggestions, all marked "Keep" by default.
 - Day by day: each experience with suggested time slot (and why), price, source, and a **Book** link. Experiences on the same day are ordered by time.
 - Footer: total cost compared with budget, plus "Prices checked on [date, time]; they may change."
 - Actions: **Share link** · **Download PDF** · **Edit trip** (back to the list)
+
+## 6. Going back and forth (added 1 Dec)
+
+**Trip timeline** (questionnaire, experience list, brochure; `frontend/js/journey.js`)
+- Shows the 7 questions in order under "Your answers": Destination · Dates · Group · Age · Interests · Budget · Anything else.
+- Answered questions have a tick, the current one is highlighted, ones not reached yet are greyed out and say why.
+- Any reached question is a link that opens it on its own screen (`plan.html?step=N`), from any page.
+- On a phone the timeline scrolls sideways and keeps the current question in view.
+
+**Trip assistant** (experience list, side panel; replaces the "Something last-minute?" box)
+- Just the conversation and one message box with Send: no extra buttons.
+- Opens with a short welcome: the draft, its budget, "Nothing is final", and what you can ask.
+- A request ("a wine tasting on day 2") runs the existing quick search: sources, checks and verification, 2–3 options to pick from. Without a day, it asks "Which day?". The chat writes no facts and no prices; it only reports what the API returned.
+- Plain phrases reuse the other actions: "too expensive" (Fit to budget, the user confirms), "swap …", "change my dates/budget…" (links to the questions), "build my brochure".
+- Keep, Remove, Restore, time changes and picks are confirmed in the chat with the new budget.
+- The conversation is kept per trip for this tab, so it is still there after visiting the brochure or the questions.
+- Known limit: changing an answer starts a new trip, so the kept items are not carried over. Next step: re-run the search with the new answers and keep the user's picks where they still fit.
 
 ## Decisions
 

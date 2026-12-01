@@ -1,4 +1,4 @@
-// Questionnaire: shows one step at a time, keeps answers in sessionStorage, and only enables Next when the step is answered.
+// Questionnaire: shows one step at a time (or the one in ?step=N, or the one clicked on the timeline), keeps answers in sessionStorage, and only enables Next when the step is answered.
 // "Find experiences" sends the answers to POST /api/trips and opens the experience list for the new trip.
 // Agents mode: the last step asks once for the access code (kept for this tab by api.js, never in the answers); without
 // a right code (403) or over today's limit (429) the page offers a demo trip instead (POST /api/trips?mode=demo).
@@ -116,13 +116,15 @@
     const parts = summaryParts(current);
     summary.hidden = parts.length === 0;
     summaryText.textContent = parts.join(" · ");
+    if (TP.journey) TP.journey.refresh();   // ticks on the timeline follow the answers
   }
 
   function showStep(n, moveFocus) {
     current = n;
     steps.forEach((s) => { s.hidden = Number(s.dataset.step) !== n; });
     stepLabel.textContent = `Step ${n} of ${steps.length} · ${stepName(n)}`;
-    progressFill.style.width = `${(n / steps.length) * 100}%`;
+    if (progressFill) progressFill.style.width = `${(n / steps.length) * 100}%`;
+    if (TP.journey) TP.journey.setCurrent(n);
     nextBtn.textContent = n === steps.length ? "Find experiences" : `Next: ${stepName(n + 1).toLowerCase()}`;
     refresh();
     if (moveFocus) steps[n - 1].querySelector("h1").focus();
@@ -284,6 +286,16 @@
     }
   });
 
+  // The timeline (js/journey.js) and ?step=N in the address open a question directly: the one asked for, or the first
+  // one still unanswered before it, so Next keeps its rules.
+  function reachable(n) {
+    for (let i = 1; i < n; i += 1) if (!VALID[i]()) return i;
+    return n;
+  }
+
+  if (TP.journey) TP.journey.onStep((n) => showStep(reachable(n), true));
+
+  const asked = Number(new URLSearchParams(window.location.search).get("step"));
   fillInputs();
-  showStep(1, false);
+  showStep(asked >= 1 && asked <= steps.length ? reachable(asked) : 1, false);
 })();

@@ -376,3 +376,52 @@ textarea.input { height: auto; min-height: 96px; padding: var(--space-3) var(--s
   .title-xl { font-size: 40px; }
   .cover { height: 180px; }
 }
+
+/* ---------- Trip timeline (js/journey.js): the 7 questions, clickable to go back and change one ---------- */
+.journey { background: var(--surface); border-bottom: var(--border-hair); }
+.journey .container { padding-top: var(--space-3); padding-bottom: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+.journey-track { display: flex; gap: var(--space-6); overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.journey-group { display: flex; flex-direction: column; gap: var(--space-1); flex: none; }
+.journey-group-label { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); }
+.journey-list { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-1); }
+.journey-list li { display: flex; align-items: center; }
+.journey-list li + li::before { content: ""; width: 14px; height: 1.5px; background: var(--line-strong); margin-right: var(--space-1); }
+.journey-step {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px;
+  border-radius: var(--radius-pill); font-size: 14px; font-weight: 500; color: var(--ink); white-space: nowrap;
+}
+a.journey-step:hover { background: var(--surface-alt); color: var(--ink); }
+.journey-dot {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-strong);
+  font-size: 12px; font-weight: 600; color: var(--ink-muted); background: var(--surface);
+}
+.journey-dot svg { width: 14px; height: 14px; }
+.journey-step.is-done .journey-dot { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+.journey-step.is-current { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+.journey-step.is-current .journey-dot { background: var(--blue); border-color: var(--blue); color: #fff; }
+.journey-step.is-locked { color: var(--ink-muted); cursor: not-allowed; opacity: 0.7; }
+
+/* ---------- Trip assistant chat (experiences.html) ---------- */
+.chip-sm { height: 34px; padding: 0 var(--space-3); font-size: 13px; }
+.chat { display: flex; flex-direction: column; gap: var(--space-3); }
+.chat-head { display: flex; gap: var(--space-3); align-items: flex-start; }
+.chat-avatar {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--blue-soft); color: var(--blue);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.chat-avatar .icon { width: 18px; height: 18px; }
+.chat-log {
+  display: flex; flex-direction: column; gap: var(--space-2); max-height: 360px; overflow-y: auto;
+  margin: 0; padding: var(--space-3); list-style: none; background: var(--surface-alt); border-radius: var(--radius-md);
+}
+.chat-log:empty { display: none; }
+.chat-msg { max-width: 88%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: 14px; line-height: 1.45; }
+.chat-bot { align-self: flex-start; background: var(--surface); border: var(--border-hair); border-bottom-left-radius: 4px; }
+.chat-you { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 4px; }
+.chat-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.chat-form { display: flex; gap: var(--space-2); align-items: center; }
+.chat-form .input { height: 40px; }
+.chat-form #chat-input { flex: 1 1 auto; min-width: 0; }
+.chat-form .btn { flex: none; }
+.chat-jump { margin-top: var(--space-3); }

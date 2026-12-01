@@ -3,6 +3,10 @@
 // to the API, which re-runs the checks and returns the trip with its totals (all money is counted in backend/budget.py).
 // Swap (one kept card) and Quick search (a request for one day) start a search in the background; the page polls
 // until its 2-3 options are checked and verified, shows them in one panel, and the user's pick goes to the API.
+// Trip assistant (the chat in the side panel): planning is a loop, so the user can keep asking for changes in their own
+// words. It writes no facts: free text becomes a quick search (sources + checks), the quick replies reuse Fit to budget,
+// Swap, the questionnaire steps and Build my trip, and it reports what happened with the numbers the API returned.
+// The conversation is kept per trip for this tab (sessionStorage), so it is still there after going back and forth.
 
 (function () {
   const BUSY = ["researching", "checking", "verifying"];
@@ -29,9 +33,9 @@
   const actionError = document.getElementById("action-error");
   const panel = document.getElementById("search-panel");
   const quickCard = document.getElementById("quick-search");
-  const quickForm = document.getElementById("quick-form");
-  const quickRequest = document.getElementById("quick-request");
-  const quickDay = document.getElementById("quick-day");
+  const quickForm = document.getElementById("chat-form");
+  const quickRequest = document.getElementById("chat-input");
+  const chatLog = document.getElementById("chat-log");
   const quickError = document.getElementById("quick-error");
   const quickGo = document.getElementById("quick-go");
 
@@ -41,6 +45,10 @@
   let dismissed = null;  // `started` of the search whose panel the user closed
   let polling = null;    // timer while a swap or quick search runs
   let offline = false;   // the last poll got no answer: the page keeps what it shows and tries again
+  let chat = [];         // the conversation: { who: "you" | "bot", text, links: [{ label, href }], show }
+  let searchSeen = null; // the latest search's state the chat has already talked about
+  let pending = null;    // a request waiting for its day ("Which day?")
+  let quiet = false;     // Fit to budget is removing several items: one chat message at the end, not one each
 
   // ---- helpers ----
   function esc(text) {
@@ -352,6 +360,14 @@
   }
 
   function render() {
+    renderAll();
+    if (["ready", "done"].includes(trip.status)) {
+      greet();
+      followSearch();
+    }
+  }
+
+  function renderAll() {
     const p = trip.profile;
     const city = cityName(trip);
     document.getElementById("title").textContent =
@@ -400,6 +416,128 @@
     renderBudget(kept);
     renderSearch();
     renderQuick();
+  }
+
+  // ---- Trip assistant ----
+  const CHAT_KEY = "tp.chat." + tripId;
+  const ANSWER_STEPS = [[2, "Dates"], [3, "Group"], [5, "Interests"], [6, "Budget"], [7, "Pace and notes"]];
+
+  function loadChat() {
+    try { chat = JSON.parse(sessionStorage.getItem(CHAT_KEY) || "[]"); } catch { chat = []; }
+  }
+
+  function saveChat() {
+    try { sessionStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-60))); } catch { /* storage blocked: kept for this page */ }
+  }
+
+  function say(who, text, extra) {
+    chat.push({ who, text, ...(extra || {}) });
+    saveChat();
+    renderChat();
+  }
+
+  function renderChat() {
+    chatLog.innerHTML = chat.map((m) => {
+      const links = (m.links || []).map((l) =>
+        `<a class="chip chip-sm" href="${esc(l.href)}">${esc(l.label)}</a>`).join("");
+      const show = m.show ? '<button type="button" class="chip chip-sm" data-chat="show">Show the options</button>' : "";
+      return `<li class="chat-msg chat-${m.who === "you" ? "you" : "bot"}">
+        <span class="visually-hidden">${m.who === "you" ? "You" : "Trip assistant"}:</span>
+        <p>${esc(m.text)}</p>${links || show ? `<div class="chat-links">${links}${show}</div>` : ""}</li>`;
+    }).join("");
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function budgetLine() {
+    const t = trip.totals;
+    return t.over ? `${money(t.used)} of ${money(t.budget)}, ${money(t.over_by)} over budget`
+      : `${money(t.used)} of ${money(t.budget)}, ${money(t.left)} left`;
+  }
+
+  function nameOf(id) {
+    const e = trip.experiences.find((x) => x.id === id) || (trip.search && trip.search.options.find((x) => x.id === id));
+    return e ? e.name : "That experience";
+  }
+
+  // The first time a ready list is shown: a short welcome that says nothing is final.
+  function greet() {
+    if (chat.length || !["ready", "done"].includes(trip.status)) return;
+    const days = tripDayCount();
+    say("bot", `Here's a first draft for ${days === 1 ? "your day" : `your ${days} days`} in ${cityName(trip)}: ` +
+      `${trip.totals.kept} experiences, ${budgetLine()}. Nothing is final: tell me what to add (“a wine tasting on day 2”), ` +
+      "or ask me to make it cheaper, change your answers or build your brochure.");
+  }
+
+  // Tells the user how the latest search went, once per change (not for a search that ended before this page opened).
+  function followSearch() {
+    const s = trip.search;
+    const key = s ? `${s.started}|${s.status}|${s.picked || ""}` : "";
+    if (searchSeen === null || key === searchSeen || !s) {
+      searchSeen = key;
+      return;
+    }
+    searchSeen = key;
+    if (s.status === "failed") {
+      say("bot", `The search didn't work: ${s.error}. Try again in a moment, or with other words.`);
+    } else if (s.picked) {
+      const was = s.kind === "swap" && s.for ? ` instead of ${nameOf(s.for)} (you can restore it below your list)` : ` on day ${s.day}`;
+      say("bot", `Done: ${nameOf(s.picked)} is now in your plan${was}. Budget: ${budgetLine()}.`);
+    } else if (s.status !== "searching") {
+      const n = s.options.filter((o) => o.status !== "rejected").length;
+      say("bot", n
+        ? `I found ${n === 1 ? "one option" : `${n} options`} that passed the same checks as your list. ` +
+          (n === 1 ? "It's at the top of the page: add it, or close the panel if it doesn't fit."
+            : "They're at the top of the page: pick one, or close the panel if none fits.")
+        : "Nothing I found passes the checks, and I never invent one. Try other words or another day.", { show: n > 0 });
+    }
+  }
+
+  function replyTo(kind) {
+    const t = trip.totals;
+    if (kind === "add") {
+      say("bot", "What would you like to add, and on which day? For example “a sunset boat tour on day 2” or “a food market”. " +
+        "I'll search the sources and check what I find.");
+    } else if (kind === "cheaper") {
+      if (t.over) {
+        say("bot", `You're ${money(t.over_by)} over budget. I'll propose what to remove, starting from the last added; ` +
+          "nothing goes until you confirm.");
+        fitBtn.click();
+      } else {
+        say("bot", `You're within budget: ${budgetLine()}. To spend less anyway, press Remove on anything you can skip, ` +
+          "or Swap it for an alternative of a similar type.");
+      }
+    } else if (kind === "swap") {
+      const block = swapBlock();
+      say("bot", block ? `${block}.` : "Press Swap on the experience you'd like to replace. " +
+        "I'll look for 2–3 checked alternatives of a similar type and price.");
+    } else if (kind === "answers") {
+      say("bot", "Which answer would you like to change? A new answer means a fresh search; this list stays one click " +
+        "away under Experiences in the timeline at the top.",
+        { links: ANSWER_STEPS.map(([n, label]) => ({ label, href: `plan.html?step=${n}` })) });
+    } else if (kind === "brochure") {
+      if (!buildBtn.disabled) {
+        say("bot", "Great! Building your brochure and map…");
+        buildBtn.click();
+      } else if (t.over) {
+        say("bot", `First we need to fit your budget (${budgetLine()}). Want me to propose what to remove? Pick “Make it cheaper”.`);
+      } else {
+        say("bot", t.kept === 0 ? "Keep at least one experience first." : "Your list isn't ready yet: one moment.");
+      }
+    }
+  }
+
+  // Free text: a few plain phrases map to the quick replies; anything else is a quick search on a day.
+  function understand(text) {
+    const lower = text.toLowerCase();
+    if (/\b(cheaper|too expensive|over budget|save money|spend less)\b/.test(lower)) return { reply: "cheaper" };
+    if (/\b(brochure|i'?m done|that'?s it|looks good|finished)\b/.test(lower)) return { reply: "brochure" };
+    if (/\b(change|edit|update)\b.*\b(dates?|budget|interests?|group|answers?|pace|notes)\b/.test(lower)) return { reply: "answers" };
+    if (/^(swap|replace)\b/.test(lower)) return { reply: "swap" };
+    const match = lower.match(/\b(?:on\s+)?day\s*(\d{1,2})\b/);
+    const day = match ? Number(match[1]) : tripDayCount() === 1 ? 1 : null;
+    const request = (match ? text.slice(0, match.index) + text.slice(match.index + match[0].length) : text)
+      .replace(/\s{2,}/g, " ").replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, "");
+    return { day, request };
   }
 
   // ---- swap and quick search ----
@@ -472,13 +610,9 @@
     const open = ["ready", "done"].includes(trip.status);
     quickCard.hidden = !open;
     if (!open) return;
-    const days = tripDayCount();
-    if (quickDay.options.length !== days) {
-      quickDay.innerHTML = Array.from({ length: days }, (_, i) => i + 1).map((n) =>
-        `<option value="${n}">Day ${n} · ${esc(dayDate(n))}</option>`).join("");
-    }
     quickGo.disabled = searching();
     quickGo.title = searching() ? "A search is running: wait for its options" : "";
+    if (!chatLog.childElementCount && chat.length) renderChat();
   }
 
   function quickFieldError(message) {
@@ -530,6 +664,11 @@
       trip = await TP.api.post(TP.tripPath(tripId, `/experiences/${encodeURIComponent(expId)}`), payload);
       editing = null;
       render();
+      const name = nameOf(expId);
+      if (quiet) return;
+      if (payload.status === "removed") say("bot", `Removed ${name}. Budget: ${budgetLine()}. You can restore it any time.`);
+      else if (payload.status === "kept") say("bot", `${name} is back in your plan. Budget: ${budgetLine()}.`);
+      else if (payload.start) say("bot", `Moved ${name} to day ${payload.day} at ${payload.start}.`);
       // Keep keyboard focus on the same experience after it moves.
       const target = focusAction && document.querySelector(`[data-id="${CSS.escape(expId)}"] [data-action="${focusAction}"]`);
       if (target) target.focus();
@@ -551,7 +690,10 @@
     if (action === "swap") {
       const block = swapBlock();
       if (block) showError(block);
-      else startSearch("/swap/" + encodeURIComponent(id), undefined, showError);
+      else {
+        say("bot", `Looking for 2–3 checked alternatives to ${nameOf(id)}…`);
+        startSearch("/swap/" + encodeURIComponent(id), undefined, showError);
+      }
     }
     if (action === "edit-time") {
       editing = id;
@@ -588,13 +730,77 @@
   quickForm.addEventListener("submit", (event) => {
     event.preventDefault();
     if (!trip) return;
-    const request = quickRequest.value.trim();
-    if (request.length < 3) {
-      quickFieldError("tell us what you are looking for (at least 3 characters).");
+    const text = quickRequest.value.trim();
+    // Answer to "Which day?": just a number or "day 2".
+    const dayOnly = text.match(/^(?:day\s*)?(\d{1,2})$/i);
+    if (pending && dayOnly) {
+      say("you", text);
+      quickRequest.value = "";
+      search(pending, Number(dayOnly[1]));
+      return;
+    }
+    if (text.length < 3) {
+      quickFieldError("tell me what you are looking for (at least 3 characters).");
       quickRequest.focus();
       return;
     }
-    startSearch("/quick", { request, day: Number(quickDay.value) }, quickFieldError);
+    const meant = understand(text);
+    if (meant.reply) {
+      quickFieldError("");
+      say("you", text);
+      quickRequest.value = "";
+      replyTo(meant.reply);
+      return;
+    }
+    if (meant.request.length < 3) {
+      quickFieldError("tell me what you are looking for, not only the day.");
+      return;
+    }
+    quickFieldError("");
+    say("you", text);
+    quickRequest.value = "";
+    if (meant.day === null) {
+      pending = meant.request;
+      say("bot", `Which day would you like “${meant.request}” on? Write a number from 1 to ${tripDayCount()}.`);
+      return;
+    }
+    search(meant.request, meant.day);
+  });
+
+  function search(request, day) {
+    pending = null;
+    if (day < 1 || day > tripDayCount()) {
+      pending = request;
+      say("bot", `Your trip has ${tripDayCount()} days: which one, from 1 to ${tripDayCount()}?`);
+      return;
+    }
+    if (searching()) {
+      say("bot", "A search is already running: wait for its options, then ask again.");
+      return;
+    }
+    const meant = { request, day };
+    say("bot", `Searching the sources for “${meant.request}” on day ${meant.day} (${dayDate(meant.day)}) and checking ` +
+      "prices, opening hours and dates. This takes a moment…");
+    startSearch("/quick", { request: meant.request, day: meant.day }, (message) => {
+      say("bot", `I couldn't start that search: ${message}`);
+    });
+  }
+
+  // "More ideas" opens the Trip assistant, which asks what to add and runs a checked search for it.
+  document.getElementById("more-ideas").addEventListener("click", () => {
+    if (!trip || !["ready", "done"].includes(trip.status)) return;
+    say("you", "More ideas");
+    replyTo("add");
+    quickCard.scrollIntoView({ block: "center", behavior: "smooth" });
+    quickRequest.focus({ preventScroll: true });
+  });
+
+  chatLog.addEventListener("click", (event) => {
+    if (!event.target.closest('[data-chat="show"]')) return;
+    dismissed = null;
+    renderSearch();
+    panel.scrollIntoView({ block: "start", behavior: "smooth" });
+    panel.focus({ preventScroll: true });
   });
 
   fitBtn.addEventListener("click", async () => {
@@ -614,10 +820,20 @@
     const lines = proposal.remove.map((r) => `• ${r.name} (${money(r.cost_eur)})`).join("\n");
     const ok = window.confirm(
       `To fit your budget, remove:\n${lines}\n\nNew total: ${money(proposal.used_after)} of ${money(proposal.budget)}.`);
-    if (!ok) return;
-    for (const r of proposal.remove) {
-      await change(r.id, { status: "removed" });
+    if (!ok) {
+      say("bot", "OK, nothing removed. You can also Remove or Swap items yourself.");
+      return;
     }
+    quiet = true;
+    try {
+      for (const r of proposal.remove) {
+        await change(r.id, { status: "removed" });
+      }
+    } finally {
+      quiet = false;
+    }
+    say("bot", `Removed ${proposal.remove.map((r) => r.name).join(", ")}. Budget: ${budgetLine()}. ` +
+      "You can restore any of them below your list.");
   });
 
   buildBtn.addEventListener("click", async () => {
@@ -648,6 +864,7 @@
     statusCard.innerHTML = '<h2>No trip yet</h2><p class="muted">Answer seven quick questions and we\'ll find experiences for you. <a href="plan.html">Plan my trip</a>.</p>';
     statusCard.hidden = false;
   } else {
+    loadChat();
     load();
   }
 })();

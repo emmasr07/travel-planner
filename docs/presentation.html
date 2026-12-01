@@ -133,16 +133,6 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
     <h1>Your trip, sorted in minutes.</h1>
     <p class="lead">Travel Planner turns a destination, dates, a group, its interests and a budget into a day-by-day plan of real experiences, where every price, opening time and rating comes with its source.</p>
     <p class="small">Group 8: Ana Amorbi, Liesje Bo, Lissa Bottram, Joe Ariel Chalon, Edoardo Ghitturi, Emma Sofia Ronco, Selma Sorensen</p>
-    <div class="hero-card">
-      <div class="card mini" aria-label="Example from a real AI trip">
-        <span class="small">From a real AI trip · Rome, 5–7 Dec, couple, €300 pp</span>
-        <div class="row"><span>Colosseum guided tour</span><span><strong>€130</strong> <span class="pill good">verified</span></span></div>
-        <div class="row"><span class="src">Adult (13–99) · Viator · checked 23:16</span></div>
-        <div class="row"><span>Pasta & tiramisu class</span><span><strong>€99</strong> <span class="pill good">verified</span></span></div>
-        <div class="row"><span>Capitoline Museums</span><span><strong>€16.50</strong> <span class="pill warn">to check</span></span></div>
-        <div class="row"><span class="src">Opening hours too complex for the code to confirm</span></div>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -167,7 +157,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
     <div class="grid-2">
       <div class="card"><h3>We believe</h3><p class="muted">Travellers reach a plan they trust faster than planning by hand, because an agent can read many messy pages quickly and pull out what fits their dates, group and budget.</p></div>
       <div class="card"><h3>It breaks if</h3><p class="muted">The agent makes facts up. So every fact carries its source and the time it was checked, the code does all arithmetic and checks, and facts are re-checked before an item is called verified.</p></div>
-      <div class="card"><h3>We know it works if</h3><p class="muted">On experiences checked by hand against their sources, the ones marked <span class="pill good">verified</span> are right at least 19 times out of 20.</p></div>
+      <div class="card"><h3>We know it works if</h3><p class="muted">Experiences checked by hand against their sources show that the ones marked <span class="pill good">verified</span> are right.</p></div>
       <div class="card"><h3>Scope</h3><p class="muted">Experiences only: tours, food, culture, nature, nightlife. No flights or hotels. Any destination.</p></div>
     </div>
   </div>
@@ -187,27 +177,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
       <div class="step" role="listitem"><span class="who you">You</span><h3>Choose</h3><p>Keep, remove, swap, change times, ask for something last-minute.</p></div>
       <div class="step" role="listitem"><span class="who code">Code</span><h3>Brochure + PDF</h3><p>Day by day, with a map, prices, sources and booking links. No AI.</p></div>
     </div>
+    <p class="small">Every price is copied from a source with the time it was checked; unknown stays empty, and the AI never does arithmetic.</p>
     <div class="legend"><span class="pill blue">AI: chooses and explains</span><span class="pill good">Code: facts, checks, maths</span><span class="pill warn">You: decide</span></div>
-  </div>
-</section>
-
-<!-- 5 Rules -->
-<section id="rules" data-label="Rules">
-  <div class="wrap">
-    <span class="eyebrow">The one rule</span>
-    <h2>Every field has an owner.</h2>
-    <div class="card table-box">
-      <table>
-        <thead><tr><th>Kind</th><th>Who fills it</th><th>Example</th><th>Rule</th></tr></thead>
-        <tbody>
-          <tr><td>Fact</td><td>A source</td><td>€130 · Adult (13–99) · Viator · checked 23:16</td><td>Copied exactly, never guessed. Unknown stays empty.</td></tr>
-          <tr><td>Suggestion</td><td>The AI</td><td>"Morning, 10:15: first slot before the 16:30 winter closing"</td><td>Marked as a suggestion and checked against the facts.</td></tr>
-          <tr><td>Check</td><td>The code</td><td>€409.50 of €300 · over budget</td><td>The AI never does arithmetic.</td></tr>
-          <tr><td>Verdict</td><td>Code re-check + verifier agent</td><td>confirmed / contradicted / not sure</td><td>Verified only if every check passes and the source confirms.</td></tr>
-          <tr><td>Choice</td><td>You</td><td>Keep, remove, swap</td><td>Nothing is removed without you.</td></tr>
-        </tbody>
-      </table>
-    </div>
   </div>
 </section>
 
@@ -220,17 +191,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
       <div class="card" style="display:flex;flex-direction:column;gap:16px">
         <h3>What we will show</h3>
         <ol class="demo-steps">
-          <li>A free demo trip to Lisbon, London or Matera.</li>
-          <li>A real AI trip to any city (with our access code).</li>
-          <li>A card's source, check time and verified status.</li>
-          <li>Over budget, then <em>Fit it to my budget</em>.</li>
-          <li>Swap, a last-minute search, the brochure and the PDF.</li>
+          <li>A trip to Lisbon in demo mode, with real sample data.</li>
         </ol>
+        <p class="small">A real AI trip works for any city. It uses paid AI, so it needs our access code and takes just over a minute; today we show demo mode.</p>
       </div>
       <div class="card" style="display:flex;flex-direction:column;gap:16px;justify-content:center">
         <a class="btn" id="appLink" href="http://127.0.0.1:8000" target="_blank" rel="noopener">Open Travel Planner</a>
-        <p class="small" id="appNote">travel-planner.marcellovittorio-ronco.workers.dev</p>
-        <p class="small">Sign in with an approved Google account.</p>
         <p class="small">Code: <a href="https://github.com/emmasr07/travel-planner" target="_blank" rel="noopener">github.com/emmasr07/travel-planner</a></p>
       </div>
     </div>
@@ -246,27 +212,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
       <div class="card stat"><span class="num">24</span><span class="muted">facts and items checked by hand against their sources</span></div>
       <div class="card stat"><span class="num">7 / 7</span><span class="muted">items marked verified were correct (a small sample; more checks are the next step)</span></div>
       <div class="card stat"><span class="num">$0.24</span><span class="muted">cost of our latest AI-planned trip (from $0.75), with a hard cap of $1.50</span></div>
-      <div class="card stat"><span class="num">~1 min</span><span class="muted">from questionnaire to a checked list of experiences</span></div>
-    </div>
-    <div class="grid-2">
-      <div class="card" style="display:flex;flex-direction:column;gap:16px">
-        <h3>Rome: items reaching "verified"</h3>
-        <div class="bars" role="img" aria-label="Rome trip 1: 0 of 9 verified. Rome trip 2, after the code re-check: 5 of 9 verified.">
-          <div class="bar-row"><span>Trip 1 (21 Nov)</span><div class="bar-track"><div class="bar-fill good" style="width:0%"></div></div><span class="v">0 / 9</span></div>
-          <div class="bar-row"><span>Trip 2 (22 Nov)</span><div class="bar-track"><div class="bar-fill good" style="width:55.6%"></div></div><span class="v">5 / 9</span></div>
-        </div>
-        <p class="small">The verifier could not open Viator pages, so nothing was confirmed. The fix: the code re-asks the Viator and Geoapify APIs; the agent only reads web pages.</p>
-      </div>
-      <div class="card" style="display:flex;flex-direction:column;gap:16px">
-        <h3>Cost per real AI trip (US$)</h3>
-        <div class="bars" role="img" aria-label="Lisbon 18 Nov $0.77, Rome 21 Nov $0.66, Rome 22 Nov $0.75, Lisbon 25 Nov $0.24. Cap $1.50.">
-          <div class="bar-row"><span>Lisbon · 18 Nov</span><div class="bar-track"><div class="bar-fill" style="width:51.3%"></div></div><span class="v">$0.77</span></div>
-          <div class="bar-row"><span>Rome · 21 Nov</span><div class="bar-track"><div class="bar-fill" style="width:44%"></div></div><span class="v">$0.66</span></div>
-          <div class="bar-row"><span>Rome · 22 Nov</span><div class="bar-track"><div class="bar-fill" style="width:50%"></div></div><span class="v">$0.75</span></div>
-          <div class="bar-row"><span>Lisbon · 25 Nov</span><div class="bar-track"><div class="bar-fill good" style="width:16%"></div></div><span class="v">$0.24</span></div>
-        </div>
-        <p class="small">Bars drawn against the $1.50 cap per trip (researcher $1.00 + verifier $0.50). Model: Claude Sonnet. Stricter agent instructions cut wasted searches: the latest trip was within budget, with no duplicates.</p>
-      </div>
+      <div class="card stat"><span class="num">75 s</span><span class="muted">from questionnaire to a checked list of experiences (our latest AI trip, Lisbon)</span></div>
     </div>
   </div>
 </section>
@@ -326,13 +272,6 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 
 <script>
 (function () {
-  // Put the public app link here after the deploy.
-  var APP_URL = "https://travel-planner.marcellovittorio-ronco.workers.dev";
-  if (APP_URL) {
-    document.getElementById("appLink").href = APP_URL;
-    document.getElementById("appNote").textContent = APP_URL.replace(/^https?:\/\//, "");
-  }
-
   var sections = Array.prototype.slice.call(document.querySelectorAll("section"));
   var dots = document.getElementById("dots");
   sections.forEach(function (s, i) {
