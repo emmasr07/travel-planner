@@ -61,3 +61,15 @@ def test_more_ideas_opens_the_trip_assistant():
     button = html[html.index('class="btn btn-secondary btn-accent btn-block more-ideas"'):][:200]
     assert 'aria-disabled="true"' not in button and 'id="more-ideas"' in button
     assert 'getElementById("more-ideas")' in read("js/experiences.js")
+
+
+def test_the_list_page_reloads_an_old_state_instead_of_failing():
+    js = read("js/experiences.js")
+    assert '"pageshow"' in js and "event.persisted" in js       # Back shows a saved copy: fetch the trip again
+    assert "error.status === 409" in js and "resync()" in js     # the server says the page is out of date
+
+
+def test_brochure_has_no_placeholder_cover_photo():
+    # No source gives a photo of the whole trip: the brochure shows none rather than a grey "Cover photo" box.
+    html = read("brochure.html")
+    assert "Cover photo" not in html and 'class="cover"' not in html

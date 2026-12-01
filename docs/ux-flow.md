@@ -60,7 +60,7 @@ First load: about 8–12 suggestions, all marked "Keep" by default.
 
 ## 5. Brochure
 
-- Header: destination, dates, group, cover photo
+- Header: destination, dates, group (no cover photo: no source gives one)
 - **Map** of all experiences, with numbered pins in visiting order and one colour per day
 - Day by day: each experience with suggested time slot (and why), price, source, and a **Book** link. Experiences on the same day are ordered by time.
 - Footer: total cost compared with budget, plus "Prices checked on [date, time]; they may change."

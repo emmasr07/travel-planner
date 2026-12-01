@@ -656,6 +656,22 @@
   }
 
   // ---- actions ----
+  // Reloads the trip after the server said this page's state was old (409); true when the reload worked.
+  async function resync() {
+    try {
+      trip = await TP.api.get(TP.tripPath(tripId));
+      render();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Back/Forward can show the page as it was (Chrome's back-forward cache): fetch the trip again.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && tripId) load();
+  });
+
   async function change(expId, payload, focusAction) {
     if (busy) return;
     busy = true;
@@ -673,6 +689,7 @@
       const target = focusAction && document.querySelector(`[data-id="${CSS.escape(expId)}"] [data-action="${focusAction}"]`);
       if (target) target.focus();
     } catch (error) {
+      if (error.status === 409) await resync();     // the list changed elsewhere: show it as it is now
       showError(error.message);
     } finally {
       busy = false;
@@ -851,8 +868,13 @@
       await TP.api.post(TP.tripPath(tripId, "/brochure"));
       window.location.href = `brochure.html?trip=${encodeURIComponent(tripId)}`;
     } catch (error) {
-      showError(error.message);
       buildBtn.textContent = label;
+      // 409: this page showed an old state (the brochure was built in another tab, or Back showed a saved copy).
+      if (error.status === 409 && await resync() && trip.status === "done") {
+        window.location.href = `brochure.html?trip=${encodeURIComponent(tripId)}`;
+        return;
+      }
+      showError(error.message);
     } finally {
       busy = false;
       buildBtn.removeAttribute("aria-busy");

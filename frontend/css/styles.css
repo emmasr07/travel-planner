@@ -308,11 +308,7 @@ textarea.input { height: auto; min-height: 96px; padding: var(--space-3) var(--s
 /* Brochure */
 .title-xl { font-size: 56px; line-height: 1.08; letter-spacing: -0.035em; margin-top: var(--space-2); }
 .brochure-head .body-lg { margin-top: var(--space-2); }
-.cover {
-  height: 280px; margin: var(--space-6) 0 calc(var(--space-8) + var(--space-2));
-  display: flex; align-items: center; justify-content: center;
-  border-radius: var(--radius-lg); background: var(--line); color: var(--ink-muted); font-size: 15px;
-}
+.brochure-head { margin-bottom: calc(var(--space-8) + var(--space-2)); }   /* space before the days (no cover photo: no source gives one) */
 .day + .day { margin-top: calc(var(--space-8) + var(--space-2)); }
 .day-title { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
 .day-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
@@ -374,7 +370,6 @@ textarea.input { height: auto; min-height: 96px; padding: var(--space-3) var(--s
   .step-card { padding: var(--space-6); }
   .question { padding: var(--space-6); }
   .title-xl { font-size: 40px; }
-  .cover { height: 180px; }
 }
 
 /* ---------- Trip timeline (js/journey.js): the 7 questions, clickable to go back and change one ---------- */
